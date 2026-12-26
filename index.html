@@ -88,9 +88,10 @@
   <script>
     const lavori=[["Idropittura traspirante ecocompatibile",4],["Idropittura lavabile / superlavabile",5.5],["Ciclo antimuffa / anticondensa",7.5],["Rasatura e carteggiatura pareti",12],["Finitura decorativa / spatolato",22]];
     let rooms=[{id:1,name:"Soggiorno",length:4.5,width:3.8,height:2.7,wallsL:2,wallsW:2,ceiling:true,work:lavori[0][0],price:4}];
-    const euro=n=>"€ "+(Number(n)||0).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2});
-    const mq=n=> (Number(n)||0).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+" m²";
-    function calc(r){const l=+r.length||0,w=+r.width||0,h=+r.height||0;const walls=l*h*r.wallsL+w*h*r.wallsW,ceil=r.ceiling?l*w:0,total=walls+ceil;return{walls,ceil,total,amount:total*(+r.price||0)}}
+    function numeric(value){const n=Number(String(value??"").trim().replace(",", "."));return Number.isFinite(n)?n:0}
+    const euro=n=>"€ "+numeric(n).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const mq=n=> numeric(n).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+" m²";
+    function calc(r){const l=numeric(r.length),w=numeric(r.width),h=numeric(r.height);const walls=l*h*r.wallsL+w*h*r.wallsW,ceil=r.ceiling?l*w:0,total=walls+ceil;return{walls,ceil,total,amount:total*numeric(r.price)}}
     function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
     function render(){
       let grandMq=0,grand=0;const el=document.getElementById("rooms");el.innerHTML="";
@@ -98,18 +99,24 @@
         const c=calc(r);grandMq+=c.total;grand+=c.amount;
         const options=lavori.map(x=>`<option ${r.work===x[0]?"selected":""}>${esc(x[0])}</option>`).join("");
         const pills=(field,values)=>values.map(n=>`<button type="button" class="pill ${r[field]==n?"active":""}" onclick="setField(${r.id},'${field}',${n})">${n}</button>`).join("");
-        const card=document.createElement("section");card.className="card";
+        const card=document.createElement("section");card.className="card room-card";
         card.innerHTML=`<div class="card-head"><div class="title"><span class="badge">#${i+1}</span><input aria-label="Nome ambiente" value="${esc(r.name)}" onchange="setField(${r.id},'name',this.value)" style="border:0;width:170px;font-weight:800;padding:2px 4px"></div>${rooms.length>1?`<button class="delete" type="button" onclick="removeRoom(${r.id})">Elimina</button>`:""}</div>
-          <div class="grid"><div><div class="field-label"><label>Lunghezza (m)</label><div class="pills">${pills("wallsL",[2,1,0])}</div></div><input type="number" inputmode="decimal" step="0.01" value="${r.length}" oninput="setField(${r.id},'length',this.value)"></div>
-          <div><div class="field-label"><label>Larghezza (m)</label><div class="pills">${pills("wallsW",[2,1,0])}</div></div><input type="number" inputmode="decimal" step="0.01" value="${r.width}" oninput="setField(${r.id},'width',this.value)"></div></div>
-          <div class="grid"><div><label>Altezza (m)</label><input type="number" inputmode="decimal" step="0.01" value="${r.height}" oninput="setField(${r.id},'height',this.value)"></div><div><label>Soffitto</label><div class="ceiling ${r.ceiling?"active":""}" onclick="toggleCeiling(${r.id})"><span>${r.ceiling?"1 Soffitto incluso":"Soffitto escluso"}</span><div class="dot">${r.ceiling?"✓":"✕"}</div></div></div></div>
-          <div class="grid" style="margin-bottom:8px"><div><label>Tipo di lavorazione</label><select onchange="setWork(${r.id},this.value)">${options}</select></div><div><label>Prezzo (€ / m²)</label><input type="number" inputmode="decimal" step="0.10" value="${r.price}" oninput="setField(${r.id},'price',this.value)"></div></div>
+          <div class="grid"><div><div class="field-label"><label>Lunghezza (m)</label><div class="pills">${pills("wallsL",[2,1,0])}</div></div><input type="text" inputmode="decimal" autocomplete="off" value="${esc(r.length)}" oninput="updateNumericField(${r.id},'length',this.value)"></div>
+          <div><div class="field-label"><label>Larghezza (m)</label><div class="pills">${pills("wallsW",[2,1,0])}</div></div><input type="text" inputmode="decimal" autocomplete="off" value="${esc(r.width)}" oninput="updateNumericField(${r.id},'width',this.value)"></div></div>
+          <div class="grid"><div><label>Altezza (m)</label><input type="text" inputmode="decimal" autocomplete="off" value="${esc(r.height)}" oninput="updateNumericField(${r.id},'height',this.value)"></div><div><label>Soffitto</label><div class="ceiling ${r.ceiling?"active":""}" onclick="toggleCeiling(${r.id})"><span>${r.ceiling?"1 Soffitto incluso":"Soffitto escluso"}</span><div class="dot">${r.ceiling?"✓":"✕"}</div></div></div></div>
+          <div class="grid" style="margin-bottom:8px"><div><label>Tipo di lavorazione</label><select onchange="setWork(${r.id},this.value)">${options}</select></div><div><label>Prezzo (€ / m²)</label><input type="text" inputmode="decimal" autocomplete="off" value="${esc(r.price)}" oninput="updateNumericField(${r.id},'price',this.value)"></div></div>
           <div class="summary"><span>Pareti: <b>${mq(c.walls)}</b> | Soffitto: <b>${mq(c.ceil)}</b></span><strong>${euro(c.amount)}</strong></div>`;
         el.appendChild(card);
       });
       document.getElementById("mqLabel").textContent="Totale: "+mq(grandMq);document.getElementById("totalPrice").textContent=euro(grand);
     }
     function setField(id,field,value){const r=rooms.find(x=>x.id===id);if(!r)return;r[field]=value;render()}
+    function updateNumericField(id,field,value){
+      const room=rooms.find(r=>r.id===id);if(!room)return;room[field]=value;
+      let grandMq=0,grand=0;const cards=document.querySelectorAll("#rooms .room-card");
+      rooms.forEach((r,index)=>{const stats=calc(r);grandMq+=stats.total;grand+=stats.amount;const summary=cards[index]?.querySelector(".summary");if(summary)summary.innerHTML=`<span>Pareti: <b>${mq(stats.walls)}</b> | Soffitto: <b>${mq(stats.ceil)}</b></span><strong>${euro(stats.amount)}</strong>`});
+      document.getElementById("mqLabel").textContent="Totale: "+mq(grandMq);document.getElementById("totalPrice").textContent=euro(grand);
+    }
     function toggleCeiling(id){const r=rooms.find(x=>x.id===id);r.ceiling=!r.ceiling;render()}
     function setWork(id,name){const r=rooms.find(x=>x.id===id);r.work=name;const found=lavori.find(x=>x[0]===name);if(found)r.price=found[1];render()}
     function addRoom(){rooms.push({id:Date.now(),name:"Ambiente "+(rooms.length+1),length:4,width:3.5,height:2.7,wallsL:2,wallsW:2,ceiling:true,work:lavori[0][0],price:4});render();scrollTo(0,document.body.scrollHeight)}
