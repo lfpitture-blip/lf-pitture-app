@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c5b59b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="./icon-512.png">
+  <title>LF Pitture - Preventivi</title>
+  <script src="./jspdf.umd.min.js"></script>
+  <script src="./jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root{--sand:#c5b59b;--sand2:#eae3d5;--cream:#f5f2ec;--ink:#141414;--text:#5a554e;--line:#ded7c8}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+    body{background:var(--cream);color:var(--ink);padding-bottom:92px}
+    header{position:sticky;top:0;z-index:20;height:72px;background:#fff;border-bottom:2px solid var(--sand);display:flex;align-items:center;justify-content:space-between;padding:10px 16px;box-shadow:0 2px 8px #0000000b}
+    .brand{display:flex;align-items:center;gap:10px}.brand img{width:48px;height:48px;border-radius:10px}.brand h1{font-size:18px}.brand p{font-size:12px;color:var(--text)}
+    #installBtn{display:none;border:1.5px solid var(--sand);border-radius:8px;background:var(--ink);color:var(--sand);font-weight:800;padding:9px 11px}
+    .container{max-width:720px;margin:auto;padding:16px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 2px 6px #00000008}
+    .card-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--sand2);padding-bottom:10px;margin-bottom:14px}
+    .title{display:flex;align-items:center;gap:8px;font-weight:800}.badge{background:var(--sand);color:#fff;border-radius:6px;padding:4px 8px;font-size:12px}
+    label{display:block;font-size:12px;font-weight:700;color:var(--text);margin-bottom:5px}
+    input,select{width:100%;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;font-size:15px;color:var(--ink)}
+    input:focus,select:focus{outline:none;border-color:var(--sand)}
+    .form{margin-bottom:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+    .field-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}.field-label label{margin:0}
+    .pills{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--cream)}
+    .pill{border:0;background:transparent;padding:3px 7px;font-size:11px;font-weight:800;color:var(--text)}.pill.active{background:var(--sand);color:#fff}
+    .ceiling{height:42px;border:1.5px solid var(--line);border-radius:10px;background:var(--cream);display:flex;align-items:center;justify-content:space-between;padding:8px 12px;font-size:13px;font-weight:800}.ceiling.active{border-color:var(--sand);background:var(--sand2)}
+    .dot{width:18px;height:18px;border-radius:50%;background:#aaa;color:#fff;display:grid;place-items:center;font-size:11px}.ceiling.active .dot{background:var(--ink)}
+    .summary{margin-top:8px;background:var(--cream);border:1px solid var(--sand2);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:12px}.summary strong{font-size:15px}
+    .delete{border:0;background:transparent;color:#b94a48;font-weight:800;padding:5px}.add{width:100%;padding:14px;border:2px dashed #a69376;border-radius:12px;background:#fff;font-weight:800;font-size:15px;margin-bottom:20px}
+    .bottom{position:fixed;z-index:30;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+    .total span{display:block;font-size:10px;color:var(--sand);text-transform:uppercase}.total strong{font-size:20px}
+    .primary{border:0;border-radius:10px;background:var(--sand);color:var(--ink);padding:12px 16px;font-size:14px;font-weight:900}
+    #preview{display:none}.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.back{border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:9px 13px;font-weight:800}
+    .document{background:#fff;border:1px solid #e6dfd3;border-radius:6px;overflow:hidden;box-shadow:0 8px 28px #00000017;margin-bottom:20px}
+    .accent{height:8px;background:linear-gradient(90deg,var(--ink) 35%,var(--sand) 35%)}.doc-pad{padding:22px}
+    .doc-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid var(--sand2);padding-bottom:18px;margin-bottom:20px}.doc-head img{height:78px}.company{text-align:right;font-size:12px;line-height:1.6;color:var(--text)}.company strong{display:block;font-size:15px;color:var(--ink)}
+    .hero{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}.kicker{font-size:10px;font-weight:900;letter-spacing:2px;color:#a69376}.doc-title{font-size:21px;font-weight:900;margin:4px 0}.meta{font-size:12px;color:var(--text)}
+    .client{min-width:210px;max-width:100%;border:1px solid #e5dec9;border-left:4px solid var(--sand);border-radius:6px;background:#faf8f4;padding:12px 15px}.client h4{font-size:10px;color:#827a6e;letter-spacing:1.4px;margin-bottom:4px}.client p{font-size:14px;font-weight:900}.client span{font-size:12px}
+    table.doc-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:18px}table.doc-table th{background:var(--ink);color:#fff;text-align:left;padding:10px 8px;font-size:10px}table.doc-table td{padding:10px 8px;border-bottom:1px solid #eae4d8}.right{text-align:right!important}
+    .doc-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.mq{border:1px solid #e3dac8;background:#f5f1e9;border-radius:6px;padding:10px 13px;font-size:12px}.grand{background:var(--ink);color:#fff;border-bottom:4px solid var(--sand);border-radius:6px;padding:12px 20px;min-width:220px;display:flex;justify-content:space-between}.grand strong{font-size:20px}.grand span{color:var(--sand);font-weight:900}
+    .note{margin:18px 0;border:1px solid #eae3d5;border-left:4px solid var(--sand);border-radius:4px;background:#faf8f4;padding:10px 13px;font-size:11px;line-height:1.5}.foot{border-top:1px solid #eae4d8;padding-top:12px;display:flex;justify-content:space-between;font-size:12px}.sign{width:200px;text-align:center}.sign div:first-child{height:32px;border-bottom:1px solid #333}
+    .pdfbtn{width:100%;border:2px solid var(--sand);border-radius:12px;background:var(--ink);color:var(--sand);padding:16px;font-size:16px;font-weight:900}
+    @media(max-width:480px){.grid{gap:8px}.brand h1{font-size:16px}.brand p{font-size:11px}.container{padding:10px}.doc-pad{padding:16px}.client{width:100%}.grand{width:100%}.sign{width:150px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="./icon-192.png" alt=""><div><h1>LF PITTURE</h1><p>Calcolo Misure &amp; Preventivi</p></div></div>
+    <button id="installBtn" type="button">Installa App</button>
+  </header>
+  <main id="editor" class="container">
+    <section class="card">
+      <div class="card-head"><div class="title">Dati Cliente / Cantiere</div></div>
+      <div class="form"><label for="clientName">Nome e Cognome / Azienda</label><input id="clientName" type="text" placeholder="Es. Mario Rossi"></div>
+      <div class="form" style="margin-bottom:0"><label for="clientAddress">Indirizzo</label><input id="clientAddress" type="text" placeholder="Es. Via Roma 12, Trento"></div>
+    </section>
+    <div id="rooms"></div>
+    <button class="add" type="button" onclick="addRoom()">+ Aggiungi Ambiente</button>
+  </main>
+  <div class="bottom">
+    <div class="total"><span id="mqLabel">Totale: 0,00 m²</span><strong id="totalPrice">€ 0,00</strong></div>
+    <button class="primary" type="button" onclick="openPreview()">Anteprima →</button>
+  </div>
+
+  <main id="preview" class="container">
+    <div class="toolbar"><button class="back" type="button" onclick="closePreview()">← Modifica Misure</button><span style="font-size:12px;font-weight:800;color:var(--text)">Anteprima Documento</span></div>
+    <div class="document">
+      <div class="accent"></div><div class="doc-pad">
+        <div class="doc-head"><img src="./icon-512.png" alt="LF Pitture"><div class="company"><strong>LF PITTURE</strong>Email: lfpitture@gmail.com<br>Cell: 340 346 8661</div></div>
+        <div class="hero"><div><div class="kicker">OFFERTA ECONOMICA</div><div class="doc-title">PREVENTIVO LAVORI</div><div class="meta">Data emissione: <strong id="dateTop"></strong></div></div><div class="client"><h4>SPETT.LE CLIENTE</h4><p id="previewName">Cliente</p><span id="previewAddress"></span></div></div>
+        <table class="doc-table"><thead><tr><th style="width:48%">Descrizione Ambiente e Lavorazione</th><th class="right" style="width:17%">Superficie</th><th class="right" style="width:17%">Prezzo/m²</th><th class="right" style="width:18%">Importo</th></tr></thead><tbody id="previewRows"></tbody></table>
+        <div class="doc-bottom"><div class="mq">Superficie complessiva: <strong id="previewMq">0,00 m²</strong></div><div class="grand"><span>TOTALE</span><strong id="previewTotal">€ 0,00</strong></div></div>
+        <div class="note"><strong>Note fiscali:</strong> Gli importi sopra indicati si intendono al netto dell'IVA. Per le lavorazioni comprensive di fornitura e posa in opera verrà applicata l'aliquota IVA agevolata del <strong>10%</strong> ai sensi della normativa vigente.</div>
+        <div class="foot"><div><strong>Data:</strong> <span id="dateBottom"></span></div><div class="sign"><div></div><span style="font-size:11px">Firma del Cliente per accettazione</span></div></div>
+      </div>
+    </div>
+    <button id="pdfBtn" class="pdfbtn" type="button" onclick="downloadPDF()">Conferma e Genera PDF</button>
+  </main>
+
+  <script>
+    const lavori=[["Idropittura traspirante ecocompatibile",4],["Idropittura lavabile / superlavabile",5.5],["Ciclo antimuffa / anticondensa",7.5],["Rasatura e carteggiatura pareti",12],["Finitura decorativa / spatolato",22]];
+    let rooms=[{id:1,name:"Soggiorno",length:4.5,width:3.8,height:2.7,wallsL:2,wallsW:2,ceiling:true,work:lavori[0][0],price:4}];
+    const euro=n=>"€ "+(Number(n)||0).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const mq=n=> (Number(n)||0).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+" m²";
+    function calc(r){const l=+r.length||0,w=+r.width||0,h=+r.height||0;const walls=l*h*r.wallsL+w*h*r.wallsW,ceil=r.ceiling?l*w:0,total=walls+ceil;return{walls,ceil,total,amount:total*(+r.price||0)}}
+    function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+    function render(){
+      let grandMq=0,grand=0;const el=document.getElementById("rooms");el.innerHTML="";
+      rooms.forEach((r,i)=>{
+        const c=calc(r);grandMq+=c.total;grand+=c.amount;
+        const options=lavori.map(x=>`<option ${r.work===x[0]?"selected":""}>${esc(x[0])}</option>`).join("");
+        const pills=(field,values)=>values.map(n=>`<button type="button" class="pill ${r[field]==n?"active":""}" onclick="setField(${r.id},'${field}',${n})">${n}</button>`).join("");
+        const card=document.createElement("section");card.className="card";
+        card.innerHTML=`<div class="card-head"><div class="title"><span class="badge">#${i+1}</span><input aria-label="Nome ambiente" value="${esc(r.name)}" onchange="setField(${r.id},'name',this.value)" style="border:0;width:170px;font-weight:800;padding:2px 4px"></div>${rooms.length>1?`<button class="delete" type="button" onclick="removeRoom(${r.id})">Elimina</button>`:""}</div>
+          <div class="grid"><div><div class="field-label"><label>Lunghezza (m)</label><div class="pills">${pills("wallsL",[2,1,0])}</div></div><input type="number" inputmode="decimal" step="0.01" value="${r.length}" oninput="setField(${r.id},'length',this.value)"></div>
+          <div><div class="field-label"><label>Larghezza (m)</label><div class="pills">${pills("wallsW",[2,1,0])}</div></div><input type="number" inputmode="decimal" step="0.01" value="${r.width}" oninput="setField(${r.id},'width',this.value)"></div></div>
+          <div class="grid"><div><label>Altezza (m)</label><input type="number" inputmode="decimal" step="0.01" value="${r.height}" oninput="setField(${r.id},'height',this.value)"></div><div><label>Soffitto</label><div class="ceiling ${r.ceiling?"active":""}" onclick="toggleCeiling(${r.id})"><span>${r.ceiling?"1 Soffitto incluso":"Soffitto escluso"}</span><div class="dot">${r.ceiling?"✓":"✕"}</div></div></div></div>
+          <div class="grid" style="margin-bottom:8px"><div><label>Tipo di lavorazione</label><select onchange="setWork(${r.id},this.value)">${options}</select></div><div><label>Prezzo (€ / m²)</label><input type="number" inputmode="decimal" step="0.10" value="${r.price}" oninput="setField(${r.id},'price',this.value)"></div></div>
+          <div class="summary"><span>Pareti: <b>${mq(c.walls)}</b> | Soffitto: <b>${mq(c.ceil)}</b></span><strong>${euro(c.amount)}</strong></div>`;
+        el.appendChild(card);
+      });
+      document.getElementById("mqLabel").textContent="Totale: "+mq(grandMq);document.getElementById("totalPrice").textContent=euro(grand);
+    }
+    function setField(id,field,value){const r=rooms.find(x=>x.id===id);if(!r)return;r[field]=value;render()}
+    function toggleCeiling(id){const r=rooms.find(x=>x.id===id);r.ceiling=!r.ceiling;render()}
+    function setWork(id,name){const r=rooms.find(x=>x.id===id);r.work=name;const found=lavori.find(x=>x[0]===name);if(found)r.price=found[1];render()}
+    function addRoom(){rooms.push({id:Date.now(),name:"Ambiente "+(rooms.length+1),length:4,width:3.5,height:2.7,wallsL:2,wallsW:2,ceiling:true,work:lavori[0][0],price:4});render();scrollTo(0,document.body.scrollHeight)}
+    function removeRoom(id){rooms=rooms.filter(r=>r.id!==id);render()}
+    function today(){return new Date().toLocaleDateString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric"})}
+    function openPreview(){
+      const name=document.getElementById("clientName").value.trim()||"Cliente",address=document.getElementById("clientAddress").value.trim(),date=today();
+      document.getElementById("previewName").textContent=name;document.getElementById("previewAddress").textContent=address;document.getElementById("dateTop").textContent=date;document.getElementById("dateBottom").textContent=date;
+      let grandMq=0,grand=0;const tbody=document.getElementById("previewRows");tbody.innerHTML="";
+      rooms.forEach(r=>{const c=calc(r);grandMq+=c.total;grand+=c.amount;const details=[];if(c.walls>0)details.push("Pareti: "+mq(c.walls));if(r.ceiling&&c.ceil>0)details.push("Soffitto: "+mq(c.ceil));const tr=document.createElement("tr");tr.innerHTML=`<td><div style="font-weight:800;margin-bottom:2px">${esc(r.name)}</div><div style="margin-bottom:3px">${esc(r.work)}</div><div style="font-size:11px;color:#777">${details.join(" • ")}</div></td><td class="right"><b>${mq(c.total)}</b></td><td class="right">${euro(r.price)}</td><td class="right"><b>${euro(c.amount)}</b></td>`;tbody.appendChild(tr)});
+      document.getElementById("previewMq").textContent=mq(grandMq);document.getElementById("previewTotal").textContent=euro(grand);
+      document.getElementById("editor").style.display="none";document.querySelector(".bottom").style.display="none";document.getElementById("preview").style.display="block";scrollTo(0,0);
+    }
+    function closePreview(){document.getElementById("preview").style.display="none";document.getElementById("editor").style.display="block";document.querySelector(".bottom").style.display="flex"}
+    async function downloadPDF(){
+      const btn=document.getElementById("pdfBtn"),old=btn.textContent;btn.textContent="Generazione PDF...";btn.disabled=true;
+      try{
+        const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"}),date=today(),name=document.getElementById("clientName").value.trim()||"Cliente",address=document.getElementById("clientAddress").value.trim();
+        doc.setFillColor(20,20,20);doc.rect(0,0,75,4,"F");doc.setFillColor(197,181,155);doc.rect(75,0,135,4,"F");
+        const logo=new Image();logo.src="./icon-512.png";await logo.decode();doc.addImage(logo,"PNG",15,8,30,30,undefined,"FAST");
+        doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text("LF PITTURE",195,20,{align:"right"});doc.setFont("helvetica","normal");doc.setFontSize(9.5);doc.setTextColor(80,75,68);doc.text("Email: lfpitture@gmail.com",195,26,{align:"right"});doc.text("Cell: 340 346 8661",195,31.5,{align:"right"});
+        doc.setDrawColor(230,223,211);doc.line(15,43,195,43);doc.setTextColor(166,147,118);doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.text("OFFERTA ECONOMICA",15,52);doc.setTextColor(20,20,20);doc.setFontSize(19);doc.text("PREVENTIVO LAVORI",15,60);doc.setTextColor(90,85,78);doc.setFont("helvetica","normal");doc.setFontSize(9.5);doc.text("Data emissione: "+date,15,66.5);
+        const bx=112,by=48,bw=83,bh=address?24:19;doc.setFillColor(250,248,244);doc.setDrawColor(229,222,201);doc.roundedRect(bx,by,bw,bh,1.5,1.5,"FD");doc.setFillColor(197,181,155);doc.rect(bx,by,1.5,bh,"F");doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.setTextColor(130,122,110);doc.text("SPETT.LE CLIENTE",bx+5,by+5.5);doc.setFontSize(10.5);doc.setTextColor(20,20,20);doc.text(name,bx+5,by+11.5,{maxWidth:bw-8});if(address){doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(85,85,85);doc.text(address,bx+5,by+17,{maxWidth:bw-8})}
+        let grandMq=0,grand=0;const rows=[];
+        rooms.forEach(r=>{const c=calc(r);grandMq+=c.total;grand+=c.amount;const parts=[];if(c.walls>0)parts.push("Pareti: "+mq(c.walls));if(r.ceiling&&c.ceil>0)parts.push("Soffitto: "+mq(c.ceil));rows.push([r.name+"\n"+r.work+"\n"+parts.join("  -  "),mq(c.total),euro(r.price),euro(c.amount)])});
+        doc.autoTable({startY:78,margin:{left:15,right:15,bottom:20},head:[["DESCRIZIONE AMBIENTE E LAVORAZIONE","SUPERFICIE","PREZZO/MQ","IMPORTO"]],body:rows,theme:"plain",styles:{font:"helvetica",fontSize:9.5,cellPadding:{top:3.5,right:3.5,bottom:3.5,left:3.5},textColor:[30,30,30],lineColor:[234,228,216],lineWidth:.25,valign:"middle"},headStyles:{fillColor:[20,20,20],textColor:[255,255,255],fontStyle:"bold",fontSize:8.2},alternateRowStyles:{fillColor:[252,251,248]},columnStyles:{0:{cellWidth:94},1:{cellWidth:28,halign:"right",fontStyle:"bold"},2:{cellWidth:28,halign:"right"},3:{cellWidth:30,halign:"right",fontStyle:"bold"}}});
+        let y=doc.lastAutoTable.finalY+8;if(y+68>280){doc.addPage();y=20}
+        doc.setFillColor(245,241,233);doc.setDrawColor(227,218,200);doc.roundedRect(15,y,82,13,1.5,1.5,"FD");doc.setFontSize(9);doc.setTextColor(74,70,64);doc.text("Superficie complessiva:",19,y+8);doc.setFont("helvetica","bold");doc.setTextColor(20,20,20);doc.text(mq(grandMq),93,y+8,{align:"right"});
+        doc.setFillColor(20,20,20);doc.roundedRect(118,y,77,14,1.5,1.5,"F");doc.setFillColor(197,181,155);doc.rect(118,y+12.5,77,1.5,"F");doc.setFontSize(9.5);doc.setTextColor(197,181,155);doc.text("TOTALE",123,y+8.5);doc.setFontSize(13.5);doc.setTextColor(255,255,255);doc.text(euro(grand),190,y+9,{align:"right"});y+=20;
+        doc.setFillColor(250,248,244);doc.setDrawColor(234,227,213);doc.roundedRect(15,y,180,18,1.5,1.5,"FD");doc.setFillColor(197,181,155);doc.rect(15,y,1.8,18,"F");doc.setTextColor(20,20,20);doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.text("Note fiscali:",20,y+5.5);doc.setFont("helvetica","normal");doc.setTextColor(65,60,54);doc.text("Gli importi sopra indicati si intendono al netto dell'IVA. Per le lavorazioni comprensive di fornitura e posa in opera verra applicata l'aliquota IVA agevolata del 10% ai sensi della normativa vigente.",20,y+10.5,{maxWidth:170});y+=38;
+        doc.setDrawColor(220,214,202);doc.line(15,y,195,y);doc.setTextColor(30,30,30);doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text("Data: "+date,15,y+14);doc.setDrawColor(30,30,30);doc.line(128,y+14,195,y+14);doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(90,90,90);doc.text("Firma del Cliente per accettazione",161.5,y+18.5,{align:"center"});
+        doc.save("Preventivo_LF_Pitture_"+(name.replace(/[^a-zA-Z0-9]/g,"_"))+".pdf");
+      }catch(e){alert("Errore durante la generazione del PDF: "+e.message)}finally{btn.textContent=old;btn.disabled=false}
+    }
+    let deferred=null;window.addEventListener("beforeinstallprompt",e=>{e.preventEvent?.();e.preventDefault();deferred=e;document.getElementById("installBtn").style.display="inline-block"});
+    document.getElementById("installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();const c=await deferred.userChoice;if(c.outcome==="accepted")document.getElementById("installBtn").style.display="none";deferred=null};
+    if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{}));
+    render();
+  </script>
+</body>
+</html>
